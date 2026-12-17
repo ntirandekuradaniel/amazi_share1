@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Leak Detection & Bill Forecast - AmaziShare{% endblock %}
+{% block content %}
+<h2 class="mb-4">Leak &amp; Tampering Alerts + Monthly Bill Forecasts</h2>
+
+{% if is_landlord and compounds %}
+<div class="card p-3 mb-4">
+    <form method="post" class="row g-2 align-items-center">
+        {% csrf_token %}
+        <div class="col-auto">
+            <label class="col-form-label fw-bold">Run Analysis For:</label>
+        </div>
+        <div class="col-auto">
+            <select name="compound_id" class="form-select">
+                {% for c in compounds %}
+                    <option value="{{ c.id }}">{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Run Leak &amp; Forecast Check</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5>Leak &amp; Tampering Alerts</h5>
+            {% for alert in alerts %}
+                <div class="border rounded p-3 mb-3 {% if alert.is_resolved %}bg-light{% endif %}">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ alert.get_alert_type_display }} ({{ alert.severity }})</strong>
+                        <span class="badge {% if alert.is_resolved %}bg-secondary{% else %}bg-danger{% endif %}">
+                            {% if alert.is_resolved %}Resolved{% else %}Open{% endif %}
+                        </span>
+                    </div>
+                    <p class="mb-1 mt-1 small">{{ alert.description }}</p>
+                    <small class="text-muted">{{ alert.compound.name }} — {{ alert.detected_at|date:"M d, H:i" }}</small>
+                    {% if is_landlord and not alert.is_resolved %}
+                        <div class="mt-2">
+                            <a href="{% url 'analytics:resolve_alert' alert.id %}" class="btn btn-sm btn-outline-dark">Mark Resolved</a>
+                        </div>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="text-muted mb-0">No leak or meter discrepancy alerts detected.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5>End-of-Month Usage &amp; Bill Forecasts</h5>
+            <div class="table-responsive">
+                <table class="table table-sm mt-2">
+                    <thead>
+                        <tr><th>Household</th><th>Month</th><th>Est. Liters</th><th>Est. Bill</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for fc in forecasts %}
+                        <tr>
+                            <td>{{ fc.household.label }}</td>
+                            <td>{{ fc.forecast_month }}</td>
+                            <td>{{ fc.predicted_liters }} L</td>
+                            <td><strong>{{ fc.predicted_amount_rwf }} RWF</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-muted">No forecasts generated yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

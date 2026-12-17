@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Register - AmaziShare{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4 shadow-sm">
+            <h3 class="mb-3">Create AmaziShare Account</h3>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <div class="mb-3">
+                    <label class="form-label">Account Role</label>
+                    <select name="role" class="form-select">
+                        <option value="TENANT">Tenant</option>
+                        <option value="LANDLORD">Landlord</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phone Number (MoMo / SMS)</label>
+                    <input type="text" name="phone_number" class="form-control" placeholder="+250 78...">
+                </div>
+                <button type="submit" class="btn btn-success w-100">Create Account</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Compounds - AmaziShare{% endblock %}
+{% block content %}
+<h2 class="mb-4">Shared Compounds</h2>
+
+<div class="row g-4">
+    {% if is_landlord %}
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5>Add Compound</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Compound Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g., Kacyiru Plot 12" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Location</label>
+                    <input type="text" name="location" class="form-control" placeholder="e.g., Kacyiru, Kigali" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">WASAC Meter Number</label>
+                    <input type="text" name="wasac_meter_number" class="form-control" placeholder="e.g., WASAC-10045" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Save Compound</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if is_landlord %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card p-4">
+            <h5>Registered Compounds</h5>
+            <div class="table-responsive">
+                <table class="table mt-2">
+                    <thead>
+                        <tr><th>Name</th><th>Location</th><th>WASAC Meter</th><th>Households</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for c in compounds %}
+                        <tr>
+                            <td><strong>{{ c.name }}</strong></td>
+                            <td>{{ c.location }}</td>
+                            <td>{{ c.wasac_meter_number }}</td>
+                            <td>{{ c.households.count }}</td>
+                            <td><a href="{% url 'compounds:detail' c.id %}" class="btn btn-sm btn-outline-primary">Manage</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-muted">No compounds found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

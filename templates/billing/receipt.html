@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Itemized Receipt - {{ bill.billing_month }}{% endblock %}
+{% block content %}
+<div class="card p-4">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h3 class="mb-1">AmaziShare Itemized Water Bill Receipt</h3>
+            <div class="text-muted">{{ bill.compound.name }} ({{ bill.compound.location }}) | Meter: {{ bill.compound.wasac_meter_number }}</div>
+            <div class="text-muted">Billing Period: {{ bill.billing_month }} ({{ bill.period_start }} to {{ bill.period_end }})</div>
+        </div>
+        <div class="no-print">
+            <button onclick="window.print()" class="btn btn-outline-dark btn-sm">Print Receipt</button>
+            <a href="{% url 'billing:list' %}" class="btn btn-secondary btn-sm">Back</a>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4"><strong>Total WASAC Bill:</strong> {{ bill.total_amount_rwf }} RWF</div>
+        <div class="col-md-4"><strong>Total Tap Volume:</strong> {{ bill.total_recorded_liters }} L</div>
+        <div class="col-md-4"><strong>WASAC Meter Volume:</strong> {{ bill.wasac_liters|default:"Not entered" }}</div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Household</th>
+                    <th>PIN</th>
+                    <th>Liters Fetched</th>
+                    <th>Share %</th>
+                    <th>Amount Due (RWF)</th>
+                    <th>Payment</th>
+                    {% if is_landlord %}<th class="no-print">Action</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for sh in shares %}
+                <tr>
+                    <td>{{ sh.household.label }}</td>
+                    <td><code>{{ sh.household.pin_code }}</code></td>
+                    <td>{{ sh.liters_used }} L</td>
+                    <td>{{ sh.percentage_share }}%</td>
+                    <td><strong>{{ sh.amount_due_rwf }} RWF</strong></td>
+                    <td>
+                        {% if sh.is_paid %}
+                            <span class="badge badge-paid">Paid</span>
+                        {% else %}
+                            <span class="badge badge-unpaid">Unpaid</span>
+                        {% endif %}
+                    </td>
+                    {% if is_landlord %}
+                    <td class="no-print">
+                        <a href="{% url 'billing:toggle_share_paid' sh.id %}" class="btn btn-sm btn-outline-success">
+                            {% if sh.is_paid %}Mark Unpaid{% else %}Mark Paid{% endif %}
+                        </a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-muted">No household shares calculated for this bill.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

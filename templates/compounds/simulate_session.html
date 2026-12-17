@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Tap Session Simulator - AmaziShare{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h3 class="mb-2">Smart Tap Session Simulator</h3>
+            <p class="text-muted small">Test water dispensing sessions before connecting the ESP32 flow sensor &amp; keypad. ESP32 devices can also POST JSON to <code>/compounds/api/esp32/session/</code>.</p>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Household</label>
+                    <select name="household_id" class="form-select" required>
+                        {% for h in households %}
+                            <option value="{{ h.id }}">{{ h.compound.name }} — {{ h.label }} (PIN: {{ h.pin_code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Liters Dispensed</label>
+                    <input type="number" step="0.01" min="0.01" name="liters_dispensed" class="form-control" placeholder="20.00" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Session Stop Reason</label>
+                    <select name="stop_reason" class="form-select">
+                        <option value="STOP_BUTTON">Physical Stop Button (Jerrycan Full)</option>
+                        <option value="NO_FLOW_10S">10-Second No-Flow Shutoff</option>
+                        <option value="COMPLETED">Completed</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Log Water Session</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

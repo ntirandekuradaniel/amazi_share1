@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Tenant Portal - AmaziShare{% endblock %}
+{% block content %}
+<h2 class="mb-1">Tenant Water Portal</h2>
+<p class="text-muted mb-4">Track your daily liters, running bill share, and published WASAC receipts.</p>
+
+{% if household %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 stat-card">
+            <div class="text-muted small">Assigned Unit</div>
+            <div class="stat-value">{{ household.label }}</div>
+            <small class="text-muted">{{ household.compound.name }} | PIN: {{ household.pin_code }}</small>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 stat-card">
+            <div class="text-muted small">This Month Usage</div>
+            <div class="stat-value">{{ month_liters }} L</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 stat-card">
+            <div class="text-muted small">Latest Projected Bill</div>
+            {% if forecasts %}
+                <div class="stat-value">~{{ forecasts.0.predicted_amount_rwf }} RWF</div>
+                <small class="text-muted">Est. {{ forecasts.0.predicted_liters }} L ({{ forecasts.0.forecast_month }})</small>
+            {% else %}
+                <div class="stat-value">--</div>
+                <small class="text-muted">Forecast not generated yet</small>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5>Recent Tap Sessions</h5>
+            <div class="table-responsive">
+                <table class="table table-sm mt-2">
+                    <thead>
+                        <tr><th>Date</th><th>Liters</th><th>Shutoff</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_sessions %}
+                        <tr>
+                            <td>{{ s.started_at|date:"M d, H:i" }}</td>
+                            <td>{{ s.liters_dispensed }} L</td>
+                            <td>{{ s.get_stop_reason_display }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-muted">No sessions logged yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-4">
+            <h5>Published Monthly Bill Shares</h5>
+            <div class="table-responsive">
+                <table class="table table-sm mt-2">
+                    <thead>
+                        <tr><th>Month</th><th>Share</th><th>Amount</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for sh in shares %}
+                        <tr>
+                            <td>{{ sh.bill.billing_month }}</td>
+                            <td>{{ sh.percentage_share }}%</td>
+                            <td>{{ sh.amount_due_rwf }} RWF</td>
+                            <td>
+                                {% if sh.is_paid %}
+                                    <span class="badge badge-paid">Paid</span>
+                                {% else %}
+                                    <span class="badge badge-unpaid">Unpaid</span>
+                                {% endif %}
+                            </td>
+                            <td><a href="{% url 'billing:receipt' sh.bill.id %}" class="btn btn-sm btn-outline-primary">Receipt</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-muted">No published bills yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    Your user account is not linked to a household yet. Ask your landlord or admin to link your user to a Household with a 4-digit PIN.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+body {
+    background-color: whitesmoke;
+    color: darkslategray;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.card {
+    border: 1px solid lightgray;
+    border-radius: 10px;
+    background-color: white;
+}
+
+.stat-card {
+    border-left: 5px solid royalblue;
+}
+
+.stat-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: royalblue;
+}
+
+.badge-paid {
+    background-color: seagreen;
+    color: white;
+}
+
+.badge-unpaid {
+    background-color: crimson;
+    color: white;
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background-color: white;
+    }
+}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}WASAC Billing - AmaziShare{% endblock %}
+{% block content %}
+<h2 class="mb-4">Monthly WASAC Billing &amp; Proportional Splits</h2>
+
+<div class="row g-4">
+    {% if is_landlord %}
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5>Record Monthly WASAC Bill</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Compound</label>
+                    <select name="compound_id" class="form-select" required>
+                        {% for c in compounds %}
+                            <option value="{{ c.id }}">{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Billing Month (YYYY-MM)</label>
+                    <input type="text" name="billing_month" class="form-control" placeholder="2026-12" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Total WASAC Bill (RWF)</label>
+                    <input type="number" step="0.01" min="0.01" name="total_amount_rwf" class="form-control" placeholder="45000" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">WASAC Meter Liters (Optional)</label>
+                    <input type="number" step="0.01" name="wasac_liters" class="form-control" placeholder="e.g., 5200">
+                </div>
+                <div class="form-check mb-3">
+                    <input type="checkbox" name="is_published" id="pubCheck" class="form-check-input" checked>
+                    <label for="pubCheck" class="form-check-label">Publish to tenants</label>
+                </div>
+                <button type="submit" class="btn btn-success w-100">Calculate &amp; Generate Receipt</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if is_landlord %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card p-4">
+            <h5>Billing History</h5>
+            <div class="table-responsive">
+                <table class="table mt-2">
+                    <thead>
+                        <tr><th>Compound</th><th>Month</th><th>Total Bill</th><th>Recorded Tap L</th><th>Published</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bills %}
+                        <tr>
+                            <td>{{ b.compound.name }}</td>
+                            <td>{{ b.billing_month }}</td>
+                            <td>{{ b.total_amount_rwf }} RWF</td>
+                            <td>{{ b.total_recorded_liters }} L</td>
+                            <td>{% if b.is_published %}Yes{% else %}Draft{% endif %}</td>
+                            <td><a href="{% url 'billing:receipt' b.id %}" class="btn btn-sm btn-primary">View Receipt</a></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-muted">No bills available yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

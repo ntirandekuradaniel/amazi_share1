@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ compound.name }} - AmaziShare{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">{{ compound.name }}</h2>
+        <small class="text-muted">{{ compound.location }} | WASAC Meter: {{ compound.wasac_meter_number }}</small>
+    </div>
+    <a href="{% url 'compounds:list' %}" class="btn btn-outline-secondary btn-sm">Back to Compounds</a>
+</div>
+
+<div class="row g-4">
+    {% if is_landlord %}
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5>Assign Household &amp; 4-Digit PIN</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Household / Room Label</label>
+                    <input type="text" name="label" class="form-control" placeholder="e.g., Room 2 - Family B" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">4-Digit PIN</label>
+                    <input type="text" name="pin_code" maxlength="4" pattern="\d{4}" class="form-control" placeholder="0123" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Occupants</label>
+                    <input type="number" name="occupants_count" min="1" value="1" class="form-control">
+                </div>
+                <button type="submit" class="btn btn-success w-100">Add Household</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{% if is_landlord %}col-md-8{% else %}col-md-12{% endif %}">
+        <div class="card p-4 mb-4">
+            <h5>Households &amp; PINs</h5>
+            <table class="table table-sm mt-2">
+                <thead>
+                    <tr><th>Household</th><th>PIN</th><th>Occupants</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for h in households %}
+                    <tr>
+                        <td>{{ h.label }}</td>
+                        <td><code>{{ h.pin_code }}</code></td>
+                        <td>{{ h.occupants_count }}</td>
+                        <td>{% if h.is_active %}Active{% else %}Inactive{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-muted">No households assigned yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card p-4">
+            <h5>Recent Tap Sessions</h5>
+            <table class="table table-sm mt-2">
+                <thead>
+                    <tr><th>Time</th><th>Household</th><th>Liters</th><th>Reason</th><th>Source</th></tr>
+                </thead>
+                <tbody>
+                    {% for s in recent_sessions %}
+                    <tr>
+                        <td>{{ s.started_at|date:"M d, H:i" }}</td>
+                        <td>{{ s.household.label }}</td>
+                        <td>{{ s.liters_dispensed }} L</td>
+                        <td>{{ s.get_stop_reason_display }}</td>
+                        <td>{{ s.source }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-muted">No sessions recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
