@@ -1,52 +1,79 @@
 {% extends "base.html" %}
-{% block title %}Compounds - AmaziShare{% endblock %}
+{% block title %}Shared Compounds – AmaziShare{% endblock %}
+
 {% block content %}
-<h2 class="mb-4">Shared Compounds</h2>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-0">Shared Residential Compounds</h2>
+        <small class="text-muted">Manage properties, main WASAC meters, and household tap access</small>
+    </div>
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+        {{ compounds|length }} Compound{{ compounds|length|pluralize }} Registered
+    </span>
+</div>
 
 <div class="row g-4">
     {% if is_landlord %}
-    <div class="col-md-4">
+    <div class="col-12 col-lg-4">
         <div class="card p-4">
-            <h5>Add Compound</h5>
+            <h3 class="h6 fw-bold mb-3">Register New Compound</h3>
             <form method="post">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label">Compound Name</label>
-                    <input type="text" name="name" class="form-control" placeholder="e.g., Kacyiru Plot 12" required>
+                    <label class="form-label small fw-semibold">Compound Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g., Gikondo Residence" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Location</label>
-                    <input type="text" name="location" class="form-control" placeholder="e.g., Kacyiru, Kigali" required>
+                    <label class="form-label small fw-semibold">Location / Sector</label>
+                    <input type="text" name="location" class="form-control" placeholder="e.g., Gikondo, Kicukiro" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">WASAC Meter Number</label>
+                    <label class="form-label small fw-semibold">WASAC Main Meter Number</label>
                     <input type="text" name="wasac_meter_number" class="form-control" placeholder="e.g., WASAC-10045" required>
                 </div>
-                <button type="submit" class="btn btn-primary w-100">Save Compound</button>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">+ Save Compound</button>
             </form>
         </div>
     </div>
     {% endif %}
 
-    <div class="{% if is_landlord %}col-md-8{% else %}col-md-12{% endif %}">
-        <div class="card p-4">
-            <h5>Registered Compounds</h5>
+    <div class="col-12 {% if is_landlord %}col-lg-8{% endif %}">
+        <div class="card p-3">
+            <h3 class="h6 fw-bold mb-3">Registered Compounds</h3>
             <div class="table-responsive">
-                <table class="table mt-2">
-                    <thead>
-                        <tr><th>Name</th><th>Location</th><th>WASAC Meter</th><th>Households</th><th></th></tr>
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Compound Name</th>
+                            <th>Location</th>
+                            <th>WASAC Meter</th>
+                            <th>Households</th>
+                            <th class="text-end">Action</th>
+                        </tr>
                     </thead>
                     <tbody>
                         {% for c in compounds %}
                         <tr>
-                            <td><strong>{{ c.name }}</strong></td>
+                            <td class="fw-semibold">{{ c.name }}</td>
                             <td>{{ c.location }}</td>
-                            <td>{{ c.wasac_meter_number }}</td>
-                            <td>{{ c.households.count }}</td>
-                            <td><a href="{% url 'compounds:detail' c.id %}" class="btn btn-sm btn-outline-primary">Manage</a></td>
+                            <td><code>{{ c.wasac_meter_number }}</code></td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    {{ c.households.count }} Room{{ c.households.count|pluralize }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{% url 'compounds:detail' c.id %}" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                    Manage Rooms &amp; PINs
+                                </a>
+                            </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="5" class="text-muted">No compounds found.</td></tr>
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                No compounds registered yet. Add your first compound on the left.
+                            </td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>

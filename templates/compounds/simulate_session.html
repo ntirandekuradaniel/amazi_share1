@@ -1,36 +1,78 @@
 {% extends "base.html" %}
-{% block title %}Tap Session Simulator - AmaziShare{% endblock %}
+{% block title %}Smart Tap Session Simulator – AmaziShare{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-md-8 col-lg-6">
         <div class="card p-4">
-            <h3 class="mb-2">Smart Tap Session Simulator</h3>
-            <p class="text-muted small">Test water dispensing sessions before connecting the ESP32 flow sensor &amp; keypad. ESP32 devices can also POST JSON to <code>/compounds/api/esp32/session/</code>.</p>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h2 class="h4 fw-bold mb-1">Smart Tap Session Simulator</h2>
+                    <p class="text-muted small mb-0">
+                        Simulate a household unlocking the tap with a 4-digit PIN and locking it via the Stop Button or 10-second auto-shutoff.
+                    </p>
+                </div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle text-nowrap">
+                    Tap Valve: Ready
+                </span>
+            </div>
+
             <form method="post">
                 {% csrf_token %}
+
                 <div class="mb-3">
-                    <label class="form-label">Household</label>
+                    <label class="form-label small fw-semibold">Select Household &amp; 4-Digit PIN</label>
                     <select name="household_id" class="form-select" required>
                         {% for h in households %}
-                            <option value="{{ h.id }}">{{ h.compound.name }} — {{ h.label }} (PIN: {{ h.pin_code }})</option>
+                            <option value="{{ h.id }}">
+                                {{ h.compound.name }} — {{ h.label }} (PIN: {{ h.pin_code }})
+                            </option>
+                        {% empty %}
+                            <option value="" disabled selected>No households available – add a room first</option>
                         {% endfor %}
                     </select>
                 </div>
+
                 <div class="mb-3">
-                    <label class="form-label">Liters Dispensed</label>
-                    <input type="number" step="0.01" min="0.01" name="liters_dispensed" class="form-control" placeholder="20.00" required>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small fw-semibold mb-0">Liters Dispensed</label>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Jerrycan presets">
+                            <button type="button" class="btn btn-outline-primary py-0 px-2" onclick="setLiters('20.00')">1 Jerrycan (20L)</button>
+                            <button type="button" class="btn btn-outline-primary py-0 px-2" onclick="setLiters('40.00')">2 Jerrycans (40L)</button>
+                        </div>
+                    </div>
+                    <input type="number" step="0.01" min="0.01" id="liters_input" name="liters_dispensed"
+                           class="form-control" placeholder="e.g., 20.00" required>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Session Stop Reason</label>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold">Session Shutoff Method</label>
                     <select name="stop_reason" class="form-select">
                         <option value="STOP_BUTTON">Physical Stop Button (Jerrycan Full)</option>
-                        <option value="NO_FLOW_10S">10-Second No-Flow Shutoff</option>
-                        <option value="COMPLETED">Completed</option>
+                        <option value="NO_FLOW_10S">10-Second No-Flow Auto-Shutoff</option>
+                        <option value="COMPLETED">Completed Normally</option>
                     </select>
+                    <div class="form-text">Prevents another user from fetching water on this PIN after the session ends.</div>
                 </div>
-                <button type="submit" class="btn btn-primary w-100">Log Water Session</button>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    Log Water Fetching Session
+                </button>
             </form>
+
+            <div class="mt-3 pt-3 border-top d-flex justify-content-between align-items-center">
+                <small class="text-muted">Hardware integration ready for ESP32 flow sensor</small>
+                <a href="{% url 'compounds:list' %}" class="small text-decoration-none">Back to Compounds</a>
+            </div>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setLiters(val) {
+    document.getElementById("liters_input").value = val;
+}
+</script>
 {% endblock %}

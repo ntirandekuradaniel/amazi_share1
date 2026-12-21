@@ -1,81 +1,138 @@
 {% extends "base.html" %}
-{% block title %}{{ compound.name }} - AmaziShare{% endblock %}
+{% block title %}{{ compound.name }} – AmaziShare{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h2 class="mb-0">{{ compound.name }}</h2>
-        <small class="text-muted">{{ compound.location }} | WASAC Meter: {{ compound.wasac_meter_number }}</small>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h4 fw-bold mb-0">{{ compound.name }}</h2>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">ESP32 Smart Tap: Online</span>
+        </div>
+        <small class="text-muted">{{ compound.location }} &bull; WASAC Main Meter: <code>{{ compound.wasac_meter_number }}</code></small>
     </div>
-    <a href="{% url 'compounds:list' %}" class="btn btn-outline-secondary btn-sm">Back to Compounds</a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'compounds:simulate_session' %}" class="btn btn-primary btn-sm fw-semibold">Simulate Tap Fetch</a>
+        <a href="{% url 'compounds:list' %}" class="btn btn-outline-secondary btn-sm">Back to Compounds</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Assigned Households</div>
+            <div class="h4 fw-bold mb-0 mt-1">{{ households|length }} Rooms</div>
+            <div class="small text-muted mt-1">Active 4-digit tap PINs</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Recent Logged Sessions</div>
+            <div class="h4 fw-bold text-primary mb-0 mt-1">{{ recent_sessions|length }} Fetches</div>
+            <div class="small text-muted mt-1">Tracked via flow sensor</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">WASAC Meter ID</div>
+            <div class="h5 fw-bold mb-0 mt-1">{{ compound.wasac_meter_number }}</div>
+            <div class="small text-muted mt-1">{{ compound.location }}</div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-4">
     {% if is_landlord %}
-    <div class="col-md-4">
+    <div class="col-12 col-lg-4">
         <div class="card p-4">
-            <h5>Assign Household &amp; 4-Digit PIN</h5>
+            <h3 class="h6 fw-bold mb-3">Assign Household &amp; 4-Digit PIN</h3>
             <form method="post">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label">Household / Room Label</label>
+                    <label class="form-label small fw-semibold">Household / Room Label</label>
                     <input type="text" name="label" class="form-control" placeholder="e.g., Room 2 - Family B" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">4-Digit PIN</label>
-                    <input type="text" name="pin_code" maxlength="4" pattern="\d{4}" class="form-control" placeholder="0123" required>
+                    <label class="form-label small fw-semibold">4-Digit PIN</label>
+                    <input type="text" name="pin_code" maxlength="4" pattern="\d{4}" class="form-control" placeholder="e.g., 4821" required>
+                    <div class="form-text">Used on the tap keypad to unlock water.</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Occupants</label>
+                    <label class="form-label small fw-semibold">Occupants</label>
                     <input type="number" name="occupants_count" min="1" value="1" class="form-control">
                 </div>
-                <button type="submit" class="btn btn-success w-100">Add Household</button>
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">+ Add Household</button>
             </form>
         </div>
     </div>
     {% endif %}
 
-    <div class="{% if is_landlord %}col-md-8{% else %}col-md-12{% endif %}">
-        <div class="card p-4 mb-4">
-            <h5>Households &amp; PINs</h5>
-            <table class="table table-sm mt-2">
-                <thead>
-                    <tr><th>Household</th><th>PIN</th><th>Occupants</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                    {% for h in households %}
-                    <tr>
-                        <td>{{ h.label }}</td>
-                        <td><code>{{ h.pin_code }}</code></td>
-                        <td>{{ h.occupants_count }}</td>
-                        <td>{% if h.is_active %}Active{% else %}Inactive{% endif %}</td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="4" class="text-muted">No households assigned yet.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="col-12 {% if is_landlord %}col-lg-8{% endif %}">
+        <div class="card p-3 mb-4">
+            <h3 class="h6 fw-bold mb-3">Households &amp; Assigned PINs</h3>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Household / Room</th>
+                            <th>4-Digit PIN</th>
+                            <th>Occupants</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in households %}
+                        <tr>
+                            <td class="fw-semibold">{{ h.label }}</td>
+                            <td><code>{{ h.pin_code }}</code></td>
+                            <td>{{ h.occupants_count }} person{{ h.occupants_count|pluralize }}</td>
+                            <td>
+                                {% if h.is_active %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">No households assigned yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <div class="card p-4">
-            <h5>Recent Tap Sessions</h5>
-            <table class="table table-sm mt-2">
-                <thead>
-                    <tr><th>Time</th><th>Household</th><th>Liters</th><th>Reason</th><th>Source</th></tr>
-                </thead>
-                <tbody>
-                    {% for s in recent_sessions %}
-                    <tr>
-                        <td>{{ s.started_at|date:"M d, H:i" }}</td>
-                        <td>{{ s.household.label }}</td>
-                        <td>{{ s.liters_dispensed }} L</td>
-                        <td>{{ s.get_stop_reason_display }}</td>
-                        <td>{{ s.source }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr><td colspan="5" class="text-muted">No sessions recorded yet.</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        <div class="card p-3">
+            <h3 class="h6 fw-bold mb-3">Recent Tap Fetching Sessions</h3>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Household / Room</th>
+                            <th>Liters Fetched</th>
+                            <th>Shutoff Reason</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_sessions %}
+                        <tr>
+                            <td>{{ s.started_at|date:"M d, H:i" }}</td>
+                            <td class="fw-semibold">{{ s.household.label }}</td>
+                            <td class="fw-bold text-primary">{{ s.liters_dispensed }} L</td>
+                            <td><span class="badge bg-light text-dark border">{{ s.get_stop_reason_display }}</span></td>
+                            <td><small class="text-muted">{{ s.source }}</small></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">No sessions recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>

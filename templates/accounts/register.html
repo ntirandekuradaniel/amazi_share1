@@ -1,25 +1,71 @@
 {% extends "base.html" %}
-{% block title %}Register - AmaziShare{% endblock %}
+{% block title %}Register – AmaziShare{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card p-4 shadow-sm">
-            <h3 class="mb-3">Create AmaziShare Account</h3>
-            <form method="post">
+<div class="row justify-content-center py-3">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+        <div class="card p-4 bg-white">
+            <div class="text-center mb-3">
+                <div class="brand-badge mx-auto mb-2 fs-5">A</div>
+                <h1 class="h4 fw-bold mb-1">AmaziShare</h1>
+                <p class="text-muted small mb-0">Fair Water Billing for Shared Compounds</p>
+            </div>
+
+            <div class="nav nav-pills nav-fill bg-light p-1 rounded-3 mb-3">
+                <a class="nav-link text-muted" href="{% url 'accounts:login' %}">Sign In</a>
+                <a class="nav-link active fw-semibold" href="{% url 'accounts:register' %}">Create Account</a>
+            </div>
+
+            <form method="post" novalidate>
                 {% csrf_token %}
-                {{ form.as_p }}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">{{ form.non_field_errors|striptags }}</div>
+                {% endif %}
+
                 <div class="mb-3">
-                    <label class="form-label">Account Role</label>
+                    <label class="form-label small fw-semibold">Account Role</label>
                     <select name="role" class="form-select">
-                        <option value="TENANT">Tenant</option>
-                        <option value="LANDLORD">Landlord</option>
+                        <option value="LANDLORD" selected>Landlord / Compound Manager</option>
+                        <option value="TENANT">Tenant / Household Resident</option>
                     </select>
                 </div>
+
                 <div class="mb-3">
-                    <label class="form-label">Phone Number (MoMo / SMS)</label>
-                    <input type="text" name="phone_number" class="form-control" placeholder="+250 78...">
+                    <label for="id_username" class="form-label small fw-semibold">Username</label>
+                    <input type="text" name="username" id="id_username"
+                           class="form-control {% if form.username.errors %}is-invalid{% endif %}"
+                           value="{{ form.username.value|default:'' }}" placeholder="Choose a username" required>
+                    {% if form.username.errors %}
+                        <div class="invalid-feedback">{{ form.username.errors|striptags }}</div>
+                    {% endif %}
                 </div>
-                <button type="submit" class="btn btn-success w-100">Create Account</button>
+
+                <div class="mb-3">
+                    <label for="id_phone" class="form-label small fw-semibold">Phone Number (MoMo / SMS)</label>
+                    <input type="text" name="phone_number" id="id_phone" class="form-control" placeholder="+250 78X XXX XXX">
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_password1" class="form-label small fw-semibold">Password</label>
+                    <input type="password" name="password1" id="id_password1"
+                           class="form-control {% if form.password1.errors %}is-invalid{% endif %}"
+                           placeholder="Create a strong password" required>
+                    {% if form.password1.errors %}
+                        <div class="invalid-feedback">{{ form.password1.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_password2" class="form-label small fw-semibold">Confirm Password</label>
+                    <input type="password" name="password2" id="id_password2"
+                           class="form-control {% if form.password2.errors %}is-invalid{% endif %}"
+                           placeholder="Repeat password" required>
+                    {% if form.password2.errors %}
+                        <div class="invalid-feedback">{{ form.password2.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Create Account &amp; Continue</button>
             </form>
         </div>
     </div>

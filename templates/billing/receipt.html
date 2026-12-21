@@ -1,63 +1,83 @@
 {% extends "base.html" %}
-{% block title %}Itemized Receipt - {{ bill.billing_month }}{% endblock %}
+{% block title %}Bill Split Receipt ({{ bill.billing_month }}) – AmaziShare{% endblock %}
+
 {% block content %}
-<div class="card p-4">
-    <div class="d-flex justify-content-between align-items-start mb-4">
-        <div>
-            <h3 class="mb-1">AmaziShare Itemized Water Bill Receipt</h3>
-            <div class="text-muted">{{ bill.compound.name }} ({{ bill.compound.location }}) | Meter: {{ bill.compound.wasac_meter_number }}</div>
-            <div class="text-muted">Billing Period: {{ bill.billing_month }} ({{ bill.period_start }} to {{ bill.period_end }})</div>
-        </div>
-        <div class="no-print">
-            <button onclick="window.print()" class="btn btn-outline-dark btn-sm">Print Receipt</button>
-            <a href="{% url 'billing:list' %}" class="btn btn-secondary btn-sm">Back</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+    <div>
+        <h2 class="h4 fw-bold mb-0">{{ bill.compound.name }} – Bill Split ({{ bill.billing_month }})</h2>
+        <small class="text-muted">Period: {{ bill.period_start }} to {{ bill.period_end }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'billing:list' %}" class="btn btn-outline-secondary btn-sm">Back to Bills</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print / Save PDF</button>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Total WASAC Bill</div>
+            <div class="h4 fw-bold text-primary mb-0 mt-1">{{ bill.total_amount_rwf }} RWF</div>
         </div>
     </div>
-
-    <div class="row mb-4">
-        <div class="col-md-4"><strong>Total WASAC Bill:</strong> {{ bill.total_amount_rwf }} RWF</div>
-        <div class="col-md-4"><strong>Total Tap Volume:</strong> {{ bill.total_recorded_liters }} L</div>
-        <div class="col-md-4"><strong>WASAC Meter Volume:</strong> {{ bill.wasac_liters|default:"Not entered" }}</div>
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Total Tap Water Recorded</div>
+            <div class="h4 fw-bold mb-0 mt-1">{{ bill.total_recorded_liters }} L</div>
+        </div>
     </div>
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Main WASAC Meter Volume</div>
+            <div class="h4 fw-bold mb-0 mt-1">{% if bill.wasac_liters %}{{ bill.wasac_liters }} L{% else %}Not Entered{% endif %}</div>
+        </div>
+    </div>
+</div>
 
+<div class="card p-3">
+    <h3 class="h6 fw-bold mb-3">Itemized Household Shares</h3>
     <div class="table-responsive">
-        <table class="table table-bordered">
+        <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
                 <tr>
-                    <th>Household</th>
-                    <th>PIN</th>
-                    <th>Liters Fetched</th>
-                    <th>Share %</th>
+                    <th>Room / Household</th>
+                    <th>Tenant</th>
+                    <th>Tap PIN</th>
+                    <th>Liters Used</th>
+                    <th>Share (%)</th>
                     <th>Amount Due (RWF)</th>
-                    <th>Payment</th>
+                    <th>Status</th>
                     {% if is_landlord %}<th class="no-print">Action</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
-                {% for sh in shares %}
+                {% for s in shares %}
                 <tr>
-                    <td>{{ sh.household.label }}</td>
-                    <td><code>{{ sh.household.pin_code }}</code></td>
-                    <td>{{ sh.liters_used }} L</td>
-                    <td>{{ sh.percentage_share }}%</td>
-                    <td><strong>{{ sh.amount_due_rwf }} RWF</strong></td>
+                    <td class="fw-semibold">{{ s.household.label }}</td>
+                    <td>{{ s.household.tenant.username|default:"Unassigned" }}</td>
+                    <td><code>{{ s.household.pin_code|default:"----" }}</code></td>
+                    <td>{{ s.liters_used }} L</td>
+                    <td>{{ s.percentage_share }}%</td>
+                    <td class="fw-bold">{{ s.amount_due_rwf }} RWF</td>
                     <td>
-                        {% if sh.is_paid %}
-                            <span class="badge badge-paid">Paid</span>
+                        {% if s.is_paid %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Paid</span>
                         {% else %}
-                            <span class="badge badge-unpaid">Unpaid</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Pending</span>
                         {% endif %}
                     </td>
                     {% if is_landlord %}
                     <td class="no-print">
-                        <a href="{% url 'billing:toggle_share_paid' sh.id %}" class="btn btn-sm btn-outline-success">
-                            {% if sh.is_paid %}Mark Unpaid{% else %}Mark Paid{% endif %}
+                        <a href="{% url 'billing:toggle_share_paid' s.id %}" class="btn btn-outline-primary btn-sm py-0 px-2">
+                            {% if s.is_paid %}Mark Pending{% else %}Mark Paid{% endif %}
                         </a>
                     </td>
                     {% endif %}
                 </tr>
                 {% empty %}
-                <tr><td colspan="7" class="text-muted">No household shares calculated for this bill.</td></tr>
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No household shares found for this bill.</td>
+                </tr>
                 {% endfor %}
             </tbody>
         </table>

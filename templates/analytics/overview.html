@@ -1,73 +1,116 @@
 {% extends "base.html" %}
-{% block title %}Leak Detection & Bill Forecast - AmaziShare{% endblock %}
+{% block title %}Leak &amp; Forecast AI – AmaziShare{% endblock %}
+
 {% block content %}
-<h2 class="mb-4">Leak &amp; Tampering Alerts + Monthly Bill Forecasts</h2>
-
-{% if is_landlord and compounds %}
-<div class="card p-3 mb-4">
-    <form method="post" class="row g-2 align-items-center">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-0">AI Leak Detection &amp; Bill Forecasting</h2>
+        <small class="text-muted">Automated anomaly detection for night flow, meter gaps, and month-end estimates</small>
+    </div>
+    {% if is_landlord %}
+    <form method="post" class="d-flex gap-2 align-items-center">
         {% csrf_token %}
-        <div class="col-auto">
-            <label class="col-form-label fw-bold">Run Analysis For:</label>
-        </div>
-        <div class="col-auto">
-            <select name="compound_id" class="form-select">
-                {% for c in compounds %}
-                    <option value="{{ c.id }}">{{ c.name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Run Leak &amp; Forecast Check</button>
-        </div>
-    </form>
-</div>
-{% endif %}
-
-<div class="row g-4">
-    <div class="col-md-6">
-        <div class="card p-4">
-            <h5>Leak &amp; Tampering Alerts</h5>
-            {% for alert in alerts %}
-                <div class="border rounded p-3 mb-3 {% if alert.is_resolved %}bg-light{% endif %}">
-                    <div class="d-flex justify-content-between">
-                        <strong>{{ alert.get_alert_type_display }} ({{ alert.severity }})</strong>
-                        <span class="badge {% if alert.is_resolved %}bg-secondary{% else %}bg-danger{% endif %}">
-                            {% if alert.is_resolved %}Resolved{% else %}Open{% endif %}
-                        </span>
-                    </div>
-                    <p class="mb-1 mt-1 small">{{ alert.description }}</p>
-                    <small class="text-muted">{{ alert.compound.name }} — {{ alert.detected_at|date:"M d, H:i" }}</small>
-                    {% if is_landlord and not alert.is_resolved %}
-                        <div class="mt-2">
-                            <a href="{% url 'analytics:resolve_alert' alert.id %}" class="btn btn-sm btn-outline-dark">Mark Resolved</a>
-                        </div>
-                    {% endif %}
-                </div>
-            {% empty %}
-                <p class="text-muted mb-0">No leak or meter discrepancy alerts detected.</p>
+        <select name="compound_id" class="form-select form-select-sm" required>
+            {% for c in compounds %}
+                <option value="{{ c.id }}">{{ c.name }}</option>
             {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm text-nowrap fw-semibold">Run AI Analysis</button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Monitored Compounds</div>
+            <div class="h4 fw-bold mb-0 mt-1">{{ compounds|length }}</div>
+            <div class="small text-muted mt-1">Active smart tap zones</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Leak &amp; Tamper Alerts</div>
+            <div class="h4 fw-bold mb-0 mt-1 {% if alerts %}text-danger{% else %}text-success{% endif %}">{{ alerts|length }} Recorded</div>
+            <div class="small text-muted mt-1">Night-flow &amp; main meter checks</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Household Forecasts</div>
+            <div class="h4 fw-bold text-primary mb-0 mt-1">{{ forecasts|length }} Rooms</div>
+            <div class="small text-muted mt-1">Projected month-end shares</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card p-3 h-100">
+            <h3 class="h6 fw-bold mb-3">AI Leak &amp; Tampering Alerts</h3>
+            {% if alerts %}
+                <div class="d-flex flex-column gap-2">
+                    {% for alert in alerts %}
+                    <div class="p-3 rounded border {% if alert.is_resolved %}bg-light{% else %}bg-danger-subtle border-danger-subtle{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold small">
+                                    {{ alert.compound.name }} – {{ alert.get_alert_type_display }}
+                                    <span class="badge {% if alert.severity == 'HIGH' %}bg-danger{% elif alert.severity == 'MEDIUM' %}bg-warning text-dark{% else %}bg-secondary{% endif %} ms-1">{{ alert.severity }}</span>
+                                </div>
+                                <div class="small mt-1">{{ alert.description }}</div>
+                                <small class="text-muted">{{ alert.detected_at|date:"M d, Y H:i" }}</small>
+                            </div>
+                            <div class="text-end">
+                                {% if alert.is_resolved %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Resolved</span>
+                                {% elif is_landlord %}
+                                    <a href="{% url 'analytics:resolve_alert' alert.id %}" class="btn btn-outline-danger btn-sm py-0 px-2">Resolve</a>
+                                {% else %}
+                                    <span class="badge bg-warning-subtle text-warning-emphasis">Active</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="p-4 text-center bg-light rounded">
+                    <div class="fw-semibold text-success mb-1">Normal – No Leaks Detected</div>
+                    <small class="text-muted">Click "Run AI Analysis" to check recent night-time flow and main meter gaps.</small>
+                </div>
+            {% endif %}
         </div>
     </div>
 
-    <div class="col-md-6">
-        <div class="card p-4">
-            <h5>End-of-Month Usage &amp; Bill Forecasts</h5>
+    <div class="col-12 col-lg-6">
+        <div class="card p-3 h-100">
+            <h3 class="h6 fw-bold mb-3">AI End-of-Month Bill Forecasts</h3>
             <div class="table-responsive">
-                <table class="table table-sm mt-2">
-                    <thead>
-                        <tr><th>Household</th><th>Month</th><th>Est. Liters</th><th>Est. Bill</th></tr>
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Room / Household</th>
+                            <th>Month</th>
+                            <th>Predicted Liters</th>
+                            <th>Predicted Bill</th>
+                        </tr>
                     </thead>
                     <tbody>
-                        {% for fc in forecasts %}
+                        {% for f in forecasts %}
                         <tr>
-                            <td>{{ fc.household.label }}</td>
-                            <td>{{ fc.forecast_month }}</td>
-                            <td>{{ fc.predicted_liters }} L</td>
-                            <td><strong>{{ fc.predicted_amount_rwf }} RWF</strong></td>
+                            <td>
+                                <div class="fw-semibold">{{ f.household.label }}</div>
+                                <small class="text-muted">{{ f.household.compound.name }}</small>
+                            </td>
+                            <td>{{ f.forecast_month }}</td>
+                            <td>{{ f.predicted_liters }} L</td>
+                            <td class="fw-bold text-primary">~{{ f.predicted_amount_rwf }} RWF</td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="4" class="text-muted">No forecasts generated yet.</td></tr>
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">No forecasts generated yet. Click "Run AI Analysis" above.</td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>

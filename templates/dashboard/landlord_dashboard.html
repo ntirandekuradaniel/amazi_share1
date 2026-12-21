@@ -1,68 +1,96 @@
 {% extends "base.html" %}
-{% block title %}Landlord Dashboard - AmaziShare{% endblock %}
+{% block title %}Landlord Dashboard – AmaziShare{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h2 class="mb-0">Landlord Overview</h2>
-        <small class="text-muted">Fair proportional WASAC billing &amp; smart tap usage</small>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h4 fw-bold mb-0">Landlord Overview</h2>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                ESP32 Smart Tap: Online
+            </span>
+        </div>
+        <small class="text-muted">Fair proportional WASAC billing &amp; smart tap usage monitoring</small>
     </div>
-    <div>
-        <a href="{% url 'compounds:list' %}" class="btn btn-primary btn-sm">+ Compounds &amp; PINs</a>
-        <a href="{% url 'billing:list' %}" class="btn btn-success btn-sm">Enter WASAC Bill</a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'compounds:list' %}" class="btn btn-outline-primary btn-sm fw-semibold">+ Compounds &amp; PINs</a>
+        <a href="{% url 'billing:list' %}" class="btn btn-primary btn-sm fw-semibold">Enter WASAC Bill</a>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">Compounds</div>
-            <div class="stat-value">{{ compounds_count }}</div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Managed Compounds</div>
+            <div class="h4 fw-bold mb-0 mt-1">{{ compounds_count }}</div>
+            <div class="small text-muted mt-1">Active WASAC meters</div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">Active Households</div>
-            <div class="stat-value">{{ households_count }}</div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Active Households</div>
+            <div class="h4 fw-bold mb-0 mt-1">{{ households_count }} Rooms</div>
+            <div class="small text-muted mt-1">Assigned 4-digit PINs</div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">This Month (Liters)</div>
-            <div class="stat-value">{{ month_liters }} L</div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Water Fetched (This Month)</div>
+            <div class="h4 fw-bold text-primary mb-0 mt-1">{{ month_liters }} L</div>
+            <div class="small text-muted mt-1">Logged via flow sensor</div>
         </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">Open Leak Alerts</div>
-            <div class="stat-value text-danger">{{ open_alerts_count }}</div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">AI Leak &amp; Tamper Status</div>
+            {% if open_alerts_count > 0 %}
+                <div class="h4 fw-bold text-danger mb-0 mt-1">{{ open_alerts_count }} Alert{{ open_alerts_count|pluralize }}</div>
+                <div class="small mt-1"><a href="{% url 'analytics:overview' %}" class="text-danger text-decoration-none">Review leak warnings &rarr;</a></div>
+            {% else %}
+                <div class="h5 fw-bold text-success mb-0 mt-1">Normal – 0 Alerts</div>
+                <div class="small text-muted mt-1">No night-flow anomalies</div>
+            {% endif %}
         </div>
     </div>
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
-        <div class="card p-4">
-            <h5 class="mb-3">Household Water Usage This Month (Liters)</h5>
-            <canvas id="usageChart" height="140"></canvas>
+    <div class="col-12 col-lg-7">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 fw-bold mb-0">Household Water Usage This Month (Liters)</h3>
+                <a href="{% url 'analytics:overview' %}" class="small text-decoration-none">View AI Forecast</a>
+            </div>
+            <canvas id="usageChart" height="145"></canvas>
         </div>
     </div>
-    <div class="col-lg-5">
-        <div class="card p-4">
-            <h5 class="mb-3">Recent WASAC Bills</h5>
+
+    <div class="col-12 col-lg-5">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 fw-bold mb-0">Recent WASAC Bills</h3>
+                <a href="{% url 'billing:list' %}" class="small text-decoration-none">View All</a>
+            </div>
             {% if recent_bills %}
-                <ul class="list-group list-group-flush">
+                <div class="list-group list-group-flush">
                     {% for bill in recent_bills %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center">
                             <div>
-                                <strong>{{ bill.compound.name }}</strong> — {{ bill.billing_month }}<br>
-                                <small class="text-muted">{{ bill.total_amount_rwf }} RWF ({{ bill.total_recorded_liters }} L)</small>
+                                <div class="fw-semibold small">{{ bill.compound.name }} — {{ bill.billing_month }}</div>
+                                <small class="text-muted">{{ bill.total_amount_rwf }} RWF &bull; {{ bill.total_recorded_liters }} L</small>
                             </div>
-                            <a href="{% url 'billing:receipt' bill.id %}" class="btn btn-sm btn-outline-primary">Receipt</a>
-                        </li>
+                            <a href="{% url 'billing:receipt' bill.id %}" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                Split &amp; Receipt
+                            </a>
+                        </div>
                     {% endfor %}
-                </ul>
+                </div>
             {% else %}
-                <p class="text-muted mb-0">No WASAC bills recorded yet.</p>
+                <div class="p-4 text-center bg-light rounded my-auto">
+                    <div class="small fw-semibold mb-1">No WASAC bills recorded yet</div>
+                    <small class="text-muted d-block mb-2">Enter your monthly WASAC SMS amount to split shares fairly.</small>
+                    <a href="{% url 'billing:list' %}" class="btn btn-primary btn-sm">Enter First Bill</a>
+                </div>
             {% endif %}
         </div>
     </div>
@@ -73,7 +101,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://jsdelivr.net"></script>
 <script>
 const canvasEl = document.getElementById("usageChart");
 const labelsEl = document.getElementById("household-labels-data");
@@ -90,12 +118,18 @@ if (canvasEl && labelsEl && litersEl) {
             datasets: [{
                 label: "Liters Dispensed",
                 data: values,
-                backgroundColor: "royalblue"
+                backgroundColor: "#0d6efd",
+                borderRadius: 6
             }]
         },
         options: {
             responsive: true,
-            scales: { y: { beginAtZero: true } }
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
         }
     });
 }

@@ -1,87 +1,135 @@
 {% extends "base.html" %}
-{% block title %}Tenant Portal - AmaziShare{% endblock %}
+{% block title %}Tenant Water Portal – AmaziShare{% endblock %}
+
 {% block content %}
-<h2 class="mb-1">Tenant Water Portal</h2>
-<p class="text-muted mb-4">Track your daily liters, running bill share, and published WASAC receipts.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-0">Tenant Water Portal</h2>
+        <small class="text-muted">Track your daily liters, running bill share, and published WASAC receipts</small>
+    </div>
+    {% if household %}
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+        {{ household.label }} &bull; PIN: <code>{{ household.pin_code }}</code>
+    </span>
+    {% endif %}
+</div>
 
 {% if household %}
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">Assigned Unit</div>
-            <div class="stat-value">{{ household.label }}</div>
-            <small class="text-muted">{{ household.compound.name }} | PIN: {{ household.pin_code }}</small>
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Assigned Unit &amp; Compound</div>
+            <div class="h5 fw-bold mb-0 mt-1">{{ household.label }}</div>
+            <small class="text-muted mt-1">{{ household.compound.name }} &bull; PIN: <code>{{ household.pin_code }}</code></small>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">This Month Usage</div>
-            <div class="stat-value">{{ month_liters }} L</div>
+
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">Water Used This Month</div>
+            <div class="h4 fw-bold text-primary mb-0 mt-1">{{ month_liters }} L</div>
+            <small class="text-muted mt-1">Measured by smart tap flow sensor</small>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="card p-3 stat-card">
-            <div class="text-muted small">Latest Projected Bill</div>
+
+    <div class="col-12 col-md-4">
+        <div class="card p-3 h-100">
+            <div class="small text-muted">AI Projected Month-End Bill</div>
             {% if forecasts %}
-                <div class="stat-value">~{{ forecasts.0.predicted_amount_rwf }} RWF</div>
-                <small class="text-muted">Est. {{ forecasts.0.predicted_liters }} L ({{ forecasts.0.forecast_month }})</small>
+                <div class="h4 fw-bold mb-0 mt-1">~{{ forecasts.0.predicted_amount_rwf }} RWF</div>
+                <small class="text-muted mt-1">Est. {{ forecasts.0.predicted_liters }} L ({{ forecasts.0.forecast_month }})</small>
             {% else %}
-                <div class="stat-value">--</div>
-                <small class="text-muted">Forecast not generated yet</small>
+                <div class="h5 fw-bold text-muted mb-0 mt-1">Not Calculated Yet</div>
+                <small class="text-muted mt-1">Check back after more daily sessions</small>
             {% endif %}
         </div>
     </div>
 </div>
 
+{% if forecasts %}
+<div class="alert alert-primary d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4" role="alert">
+    <div class="small">
+        <strong>AI Budget Forecast:</strong> At your current daily fetching pace, your final bill for
+        <strong>{{ forecasts.0.forecast_month }}</strong> will be approximately
+        <strong>{{ forecasts.0.predicted_amount_rwf }} RWF</strong> ({{ forecasts.0.predicted_liters }} L).
+    </div>
+    <span class="badge bg-primary">Smart Estimate</span>
+</div>
+{% endif %}
+
 <div class="row g-4">
-    <div class="col-md-6">
-        <div class="card p-4">
-            <h5>Recent Tap Sessions</h5>
+    <div class="col-12 col-lg-6">
+        <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 fw-bold mb-0">My Tap Fetching History</h3>
+                <span class="small text-muted">Anti-theft session proof</span>
+            </div>
             <div class="table-responsive">
-                <table class="table table-sm mt-2">
-                    <thead>
-                        <tr><th>Date</th><th>Liters</th><th>Shutoff</th></tr>
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Liters Fetched</th>
+                            <th>Shutoff Method</th>
+                        </tr>
                     </thead>
                     <tbody>
                         {% for s in recent_sessions %}
                         <tr>
                             <td>{{ s.started_at|date:"M d, H:i" }}</td>
-                            <td>{{ s.liters_dispensed }} L</td>
-                            <td>{{ s.get_stop_reason_display }}</td>
+                            <td class="fw-bold text-primary">{{ s.liters_dispensed }} L</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">{{ s.get_stop_reason_display }}</span>
+                            </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="3" class="text-muted">No sessions logged yet.</td></tr>
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">No water sessions logged with your PIN yet.</td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card p-4">
-            <h5>Published Monthly Bill Shares</h5>
+
+    <div class="col-12 col-lg-6">
+        <div class="card p-3 h-100">
+            <h3 class="h6 fw-bold mb-3">Published Monthly Bill Shares</h3>
             <div class="table-responsive">
-                <table class="table table-sm mt-2">
-                    <thead>
-                        <tr><th>Month</th><th>Share</th><th>Amount</th><th>Status</th><th></th></tr>
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Month</th>
+                            <th>Share (%)</th>
+                            <th>Amount Due</th>
+                            <th>Status</th>
+                            <th class="text-end">Receipt</th>
+                        </tr>
                     </thead>
                     <tbody>
                         {% for sh in shares %}
                         <tr>
-                            <td>{{ sh.bill.billing_month }}</td>
+                            <td class="fw-semibold">{{ sh.bill.billing_month }}</td>
                             <td>{{ sh.percentage_share }}%</td>
-                            <td>{{ sh.amount_due_rwf }} RWF</td>
+                            <td class="fw-bold">{{ sh.amount_due_rwf }} RWF</td>
                             <td>
                                 {% if sh.is_paid %}
-                                    <span class="badge badge-paid">Paid</span>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Paid</span>
                                 {% else %}
-                                    <span class="badge badge-unpaid">Unpaid</span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Pending</span>
                                 {% endif %}
                             </td>
-                            <td><a href="{% url 'billing:receipt' sh.bill.id %}" class="btn btn-sm btn-outline-primary">Receipt</a></td>
+                            <td class="text-end">
+                                <a href="{% url 'billing:receipt' sh.bill.id %}" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                    View Receipt
+                                </a>
+                            </td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="5" class="text-muted">No published bills yet.</td></tr>
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No published WASAC bills yet.</td>
+                        </tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -90,8 +138,11 @@
     </div>
 </div>
 {% else %}
-<div class="alert alert-warning">
-    Your user account is not linked to a household yet. Ask your landlord or admin to link your user to a Household with a 4-digit PIN.
+<div class="card p-4 border-warning">
+    <h3 class="h6 fw-bold text-warning-emphasis mb-1">Account Not Linked to a Room Yet</h3>
+    <p class="small text-muted mb-0">
+        Your user account is not linked to a household yet. Ask your compound landlord to assign your account to a room with a 4-digit tap PIN.
+    </p>
 </div>
 {% endif %}
 {% endblock %}
